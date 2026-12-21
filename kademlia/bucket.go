@@ -8,16 +8,21 @@ import (
 // BucketAtDepth returns the bucket in the routing table at a given depth.
 // A bucket at depth D holds contacts that share a prefix of exactly D bits with node.
 func BucketAtDepth(node key.Key, table *trie.Trie, depth int) *trie.Trie {
-	dir := node.BitAt(depth)
-	if table.IsLeaf() {
+	if depth < 0 {
 		return nil
-	} else {
-		if depth == 0 {
-			return table.Branch[1-dir]
-		} else {
-			return BucketAtDepth(node, table.Branch[dir], depth-1)
-		}
 	}
+	return bucketAtDepth(node, table, 0, depth)
+}
+
+func bucketAtDepth(node key.Key, table *trie.Trie, currentDepth, targetDepth int) *trie.Trie {
+	if table == nil || table.IsLeaf() {
+		return nil
+	}
+	dir := node.BitAt(currentDepth)
+	if currentDepth == targetDepth {
+		return table.Branch[1-dir]
+	}
+	return bucketAtDepth(node, table.Branch[dir], currentDepth+1, targetDepth)
 }
 
 // ClosestN will return the count closest keys to the given key.

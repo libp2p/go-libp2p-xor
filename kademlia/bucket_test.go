@@ -70,3 +70,27 @@ func BenchmarkClosestTrivial(b *testing.B) {
 		_x += len(closestTrivial(target, keys, count))
 	}
 }
+
+func TestBucketAtDepth(t *testing.T) {
+	// node = 10000000 (bit0=1, bit1=0, bit2=0)
+	node := key.ByteKey(0x80)
+	// Contact sharing 0 bits with node (bit0=0): 00000000
+	d0 := key.ByteKey(0x00)
+	// Contact sharing 1 bit with node (bit0=1, bit1=1): 11000000
+	d1 := key.ByteKey(0xc0)
+	// Contact sharing 2 bits with node (bit0=1, bit1=0, bit2=1): 10100000
+	d2 := key.ByteKey(0xa0)
+	// Contact sharing 3+ bits with node (bit0=1, bit1=0, bit2=0): 10010000
+	d3 := key.ByteKey(0x90)
+
+	table := trie.FromKeys([]key.Key{d0, d1, d2, d3})
+
+	got := BucketAtDepth(node, table, 2)
+	if got == nil {
+		t.Fatalf("expected non-nil bucket at depth 2")
+	}
+	keys := got.List()
+	if len(keys) != 1 || !key.Equal(keys[0], d2) {
+		t.Fatalf("BucketAtDepth(depth=2) got %v, want [%v]", keys, d2)
+	}
+}
